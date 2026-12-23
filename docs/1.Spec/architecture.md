@@ -30,12 +30,13 @@ The source mentions PostgreSQL, JWT, Redis, Kafka, Docker, CI/CD, cloud, observa
 | Concern | Choice | Introduced | Status | Why |
 |---|---|---|---|---|
 | Language / runtime | Java 21 (LTS) | Phase 0 | 🔶 | Source refers to Java packages |
-| Framework | Spring Boot 3.x | Phase 0 | 🔶 | Mature ecosystem for web, security, data, transactions |
+| Framework | Spring Boot `4.2.1` | Phase 0 | ✅ *(updated 2026-12-23 from 3.x)* | Actual project parent version; uses modular starters (e.g. `spring-boot-starter-webmvc`, `spring-boot-starter-flyway`) |
 | Security | Spring Security + JWT | Phase 2 | ✅ JWT | JWT-based authentication is a stated requirement |
 | Persistence | Spring Data JPA (Hibernate) + jOOQ/JdbcTemplate for hot SQL | Phase 1 | 🔶 | JPA for CRUD; explicit SQL for atomic inventory updates |
-| Database | PostgreSQL | Phase 0 | ✅ | Durable transactional data, constraints, partial indexes |
-| Migrations | Flyway | Phase 1 | 🔶 | Versioned, repeatable schema changes |
-| Build | Maven (or Gradle) | Phase 0 | 🔶 | Standard |
+| Database | PostgreSQL (`18.6` local) | Phase 0 | ✅ | Durable transactional data, constraints, partial indexes |
+| Migrations | Flyway (`spring-boot-starter-flyway` + `flyway-database-postgresql`) | Phase 0 | ✅ *(updated 2026-12-23)* | Versioned, repeatable schema changes (Spring Boot 4 requires the starter for auto-config) |
+| Build | Maven Wrapper (`3.9.16`) | Phase 0 | ✅ *(updated 2026-12-23)* | Pinned from `3.10.2` for IntelliJ `2026.2` compatibility |
+| Local env loading | `dotenv-java` (`3.0.0`) | Phase 0 | ✅ *(added 2026-12-23)* | Loads `.env` from `.` or `shopsphere/` before Spring startup |
 | API docs | springdoc OpenAPI | Phase 0 | 🔶 | Keeps `design.md` and code aligned |
 | Testing | JUnit 5, Mockito, Testcontainers (PostgreSQL) | Phase 0 | 🔶 | Real-DB concurrency tests are essential |
 | Cache / rate limit | Redis | Phase 11 | ✅ (when justified) | Only after measurement shows a benefit |
@@ -111,8 +112,8 @@ The source lists 11 business domains. Each becomes a top-level package.
 ## 5. Layering and Package Structure 🔶
 
 ```
-com.shopsphere
-├── ShopSphereApplication
+com.anurag.shopsphere
+├── ShopsphereApplication
 ├── common/            # error model, ids, money, time, idempotency, security utils
 ├── config/            # security, jackson, openapi, async, scheduling
 └── <module>/          # auth, user, catalog, category, inventory, cart, order, ...

@@ -31,12 +31,12 @@ shopsphereBackend/
 ### Currently configured (`shopsphere/pom.xml`)
 - **Language:** Java 21 (LTS)
 - **Framework:** Spring Boot `4.2.1` (Web MVC, Data JPA, Security, Validation)
-- **Database:** PostgreSQL
-- **Utilities:** Lombok, Spring Boot DevTools, `dotenv-java`
+- **Database:** PostgreSQL (`18.6` local)
+- **Migrations:** Flyway (`spring-boot-starter-flyway` + `flyway-database-postgresql`)
+- **Utilities:** Lombok, Spring Boot DevTools, `dotenv-java` (`3.0.0`)
 - **Build:** Maven Wrapper `3.9.16`
 
 ### Planned (per `docs/`)
-- **Migrations:** Flyway
 - **Email delivery:** Brevo Transactional Email API (link-based email verification)
 - **Auth sessions:** JWT access tokens + hashed, rotated, revocable refresh tokens
 - **Media storage:** Cloudinary (profile pictures — URL & public ID stored in DB)
@@ -116,4 +116,4 @@ Start with [`docs/START-HERE.md`](docs/START-HERE.md):
 ## Security Notes
 - Never commit `.env`, API keys, database passwords, JWT signing keys, or raw tokens.
 - Keep secrets in environment variables or a secret manager.
-- Use Flyway migrations for all schema changes once enabled (and switch `spring.jpa.hibernate.ddl-auto` back to `validate`).
+- Use Flyway migrations (`shopsphere/src/main/resources/db/migration/`) for all schema changes (`spring.jpa.hibernate.ddl-auto` is already set to `validate`).

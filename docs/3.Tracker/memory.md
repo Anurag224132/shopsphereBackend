@@ -40,18 +40,18 @@ If two files disagree, use the "truth for" column. Fix the other file, or change
 | **Goal** | Secure, consistent, reliable, maintainable backend under concurrency and failure |
 | **Style** | Modular monolith first; Redis, Kafka, Docker, cloud, observability, microservices added when justified |
 | **Roles** | CUSTOMER, ADMIN, INVENTORY_MANAGER |
-| **Data store** | PostgreSQL (UUID keys, 14 core tables plus accepted additions) |
-| **Stack** | Java 21 + Spring Boot 3 + Flyway + Maven + Testcontainers — **PROPOSED, confirm (D-002)** |
-| **Current stage** | Setup — not started |
-| **Last completed task** | Requirements, design and learning documentation written |
-| **Next task** | `build-guide.md` Part 0 (environment), then Part 1 (walking skeleton) |
+| **Data store** | PostgreSQL `18.6` (local `localhost:5432/shopsphere`; UUID keys planned; Flyway configured & verified, test migration removed) |
+| **Stack** | Java 21 + **Spring Boot `4.2.1`** + Spring Data JPA + Spring Security + Flyway (`spring-boot-starter-flyway`) + PostgreSQL + Maven Wrapper `3.9.16` + `dotenv-java` — **DECIDED (D-002, D-044)** *(Actuator, springdoc OpenAPI, Testcontainers still pending)* |
+| **Current stage** | Setup — Phase 0 in progress (branch `feature/phase-0-foundation`) |
+| **Last completed task** | Repo + `README.md` + updated docs pushed (`9e2599f`); Maven Wrapper pinned to `3.9.16`; `.env` loading via `dotenv-java`; PostgreSQL `18.6` + Flyway (`spring-boot-starter-flyway`) verified running and test migration cleaned up |
+| **Next task** | Reset dev `public` schema (if needed), add `.env.example`, finish remaining Phase 0 items (`open-in-view: false`, Actuator, OpenAPI, exception handler, package skeleton), then write `V1__create_users.sql` |
 | **Blockers** | None. Answer OQ-01, 02, 03, 07 before Phase 6 (ideally before Phase 1). *(OQ-04 resolved 2026-12-23 — see D-039)* |
 
 ### Stage progress (mirror of `tasks.md` dashboard)
 
 | Stage | Status |
 |---|---|
-| Setup (Phases 0–1) | ⬜ |
+| Setup (Phases 0–1) | 🟨 in progress |
 | A — Make it work, naive (Phases 2–7) | ⬜ |
 | Safety net (tests, seed, dashboards) | ⬜ |
 | B — Make it correct (Phase 10 + fixes) | ⬜ |
@@ -111,7 +111,7 @@ Keep this list current. Anything here is *intentionally* wrong for now.
 
 | ID | Decision | Status | Notes |
 |---|---|---|---|
-| D-002 | Stack: Java 21, Spring Boot 3, Spring Security + JWT, Spring Data JPA, Flyway, Maven, Testcontainers | PROPOSED | Source says only PostgreSQL + JWT + "Java packages". **Confirm or swap.** Concepts, SQL, labs and load tests are language-independent |
+| D-002 | ~~Stack: Java 21, Spring Boot 3, Spring Security + JWT, Spring Data JPA, Flyway, Maven, Testcontainers~~ → **Updated (2026-12-23):** Java 21, **Spring Boot `4.2.1`**, Spring Security, Spring Web MVC, Spring Data JPA, Validation, **Flyway (`spring-boot-starter-flyway` + `flyway-database-postgresql`)**, PostgreSQL (`18.6` local), Lombok, `dotenv-java`, **Maven Wrapper `3.9.16`** (base package `com.anurag.shopsphere`; Actuator, OpenAPI, Testcontainers, JWT still to add) | DECIDED | Confirmed from actual `shopsphere/pom.xml` & runtime logs; see **D-044** |
 | D-003 | Inventory concurrency: **atomic conditional UPDATE** + `CHECK >= 0`; pessimistic lock as fallback | PROPOSED | Validate with Labs 1–2, then mark DECIDED with your measured numbers |
 | D-011 | Idempotency via `Idempotency-Key` on `POST /orders` and `POST /payments`, enforced by a DB unique constraint | PROPOSED | Source has the key on payment only |
 | D-012 | One SUCCESS payment per order via partial unique index | PROPOSED | Hard guarantee for BR-PAY-2 |
@@ -155,6 +155,8 @@ Keep this list current. Anything here is *intentionally* wrong for now.
 | D-041 | **Browser refresh-token transport:** prefer `Secure`, `HttpOnly`, appropriately scoped `SameSite` cookie; design CSRF, credentialed CORS allowlists, cookie domain, and HTTPS together; avoid `localStorage` for refresh tokens | DECIDED *(later stage, 2026-12-23)* | Confirm against actual frontend deployment domain before enabling |
 | D-042 | **Profile pictures stored in Cloudinary**; database stores `profile_picture_url` and `profile_picture_public_id` (no binary image bytes). Self-service endpoints operate only on the authenticated user's own profile; validate file type/size server-side; derive deletion public ID from DB | DECIDED *(later stage, 2026-12-23)* | Handle upload/DB/delete partial failures with compensating cleanup |
 | D-043 | **Keep modular monolith scope:** do not create a separate auth microservice or add Kafka/Redis solely for email verification, JWT refresh, or profile pictures | DECIDED *(later stage, 2026-12-23)* | Reinforces D-001 and D-020 |
+| D-044 | **Spring Boot `4.2.1` + Maven Wrapper `3.9.16` + `spring-boot-starter-flyway`:** Downgraded Maven Wrapper from `3.10.2` to `3.9.16` for IntelliJ `2026.2` compatibility; replaced bare `flyway-core` with `spring-boot-starter-flyway` because Spring Boot 4 modularizes auto-configuration (`flyway-core` alone silently skips migrations) | DECIDED *(2026-12-23)* | Verified: Flyway `12.11.0` ran `V1__test_flyway.sql` on PostgreSQL `18.6` (`Started ShopsphereApplication in 3.994 seconds`) |
+| D-045 | **`.env` loading via `dotenv-java:3.0.0`:** `ShopsphereApplication` loads `.env` from `.` or `shopsphere/` (ignoring if missing) before `SpringApplication.run(...)` so both inner and outer working directories work; `shopsphere/.env` is git-ignored | DECIDED *(2026-12-23)* | Using local PostgreSQL `18.6` for now; Docker Compose not added yet |
 
 ---
 
@@ -221,7 +223,7 @@ Resolve before the phase noted. Record the answer here, then update the affected
 | OQ-22 | Should refresh-token reuse revoke only the presented token/session or the entire token family? | Phase 2 | Document policy when implementing `replaced_by` |
 | OQ-23 | Frontend verification URL shape and deployment origin | Phase 2 | Coordinates with CORS/cookie domain/SameSite |
 | OQ-24 | Allowed profile-picture image formats, max upload size, and Cloudinary folder/naming convention | Phase 2 | Validate actual content where practical |
-| OQ-25 | Exact Flyway version numbers and SQL after inspecting current repository (updated docs mention prior V15 plan; current repo has no Flyway migrations yet) | Phase 1 | Do not assume V16–V18 without checking repo |
+| OQ-25 | Exact Flyway version numbers and SQL after inspecting current repository *(verified 2026-12-23: `shopsphere/src/main/resources/db/migration/` is currently empty after removing throwaway `V1__test_flyway.sql` — ready to start cleanly at `V1`)* | Phase 1 | Reset `public` schema in dev DB before adding real `V1__create_users.sql` |
 | OQ-26 | Whether an existing `BaseEntity`/auditing convention should be reused for token entities | Phase 1 | Confirm when creating entities |
 
 ### Answered questions
@@ -347,6 +349,8 @@ Log every lab and every design change here. The **"what surprised me"** column i
 | 2026-09-21 | Docs | Added `START-HERE.md`: doc roles, session ritual, AI-assistant template, learning method | D-035 | Setup |
 | 2026-09-21 | Docs | **Consolidated** `tasks.md` and `memory.md` into v1.0: stage-based order, naive vs fix passes, dashboards, known-naivety table, doc map; fixed ordering and stale references | D-036 | Answer OQ-01/02/03/04/07 → `build-guide` Part 0 |
 | 2026-12-23 | Docs *(later-stage update)* | Merged `ShopSphere_Updated_Documentation` into `prd.md`, `architecture.md`, `design.md`, `rules.md`, `tasks.md`, `memory.md` and highlighted all changes as later-stage decisions | D-037…D-043; resolved OQ-04 & OQ-16; added OQ-20…OQ-26 | Answer OQ-01/02/03/07 & OQ-20…OQ-26 → start Phase 1/2 implementation |
+| 2026-12-23 | Setup / Phase 0 (`feature/phase-0-foundation`) | Pinned Maven Wrapper to `3.9.16` (fixed IntelliJ `3.10.2` Plexus/Guice error); configured PostgreSQL `18.6` + `application.yml` (`ddl-auto: validate`) + `dotenv-java` (loads `.env` from `.` or `shopsphere/`); unstaged `shopsphere/.env` and removed commented `application.properties`; added root `README.md` & pushed (`9e2599f`); switched `flyway-core` → `spring-boot-starter-flyway` + `flyway-database-postgresql`; verified Flyway `12.11.0` ran `V1__test_flyway.sql` and app started in `3.994s` on port `8080`; deleted test migration files | D-002 confirmed; added D-044, D-045; updated OQ-25 | Reset dev `public` schema, add `.env.example`, finish Phase 0 config (`open-in-view: false`, Actuator, OpenAPI, exception handler, package skeleton), create `V1__create_users.sql` |
+| 2026-12-23 | Setup / Phase 0 (`feature/phase-0-foundation`) | Added Spring profiles `dev`, `staging`, and `prod` (`application-dev.yml`, `application-staging.yml`, `application-prod.yml`); switched default profile to `dev`, enabled `open-in-view: false`, set Hikari `maximum-pool-size: 10`, hardened staging/prod error & SQL logging and disabled DevTools restart/livereload in prod | — | Add `test` profile, `.env.example`, Actuator, OpenAPI, exception handler, package skeleton, and `V1__create_users.sql` |
 
 ### Session entry template
 
