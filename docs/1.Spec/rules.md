@@ -173,7 +173,7 @@ Any code, migration or test that breaks these is a bug.
 ## 12. Git and Delivery Rules
 
 - **G1** Small, focused commits. Conventional Commits style: `feat(order): reserve inventory on checkout`.
-- **G2** Branch per task: `feature/<phase>-<short-name>`; `main` is always releasable.
+- **G2** Branch per task: `feature/<phase>-<short-name>`; `main` serves as the dev/integration branch (default), promoting via PR to `staging` and `prod` (all protected by GitHub Rulesets — `memory.md` D-046).
 - **G3** Every change goes through a pull request with green CI and at least one review (self-review checklist when working solo).
 - **G4** A PR that changes behavior must also update the relevant docs (`design.md`, `architecture.md`, `prd.md`) and `memory.md`.
 - **G5** Never commit: secrets, `.env`, build output, IDE files, large binaries.
