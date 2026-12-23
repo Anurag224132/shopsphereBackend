@@ -137,7 +137,7 @@ Any code, migration or test that breaks these is a bug.
 
 ## 9. Coding Standards
 
-- **K1** Java 21, Spring Boot 3.x (🔶 confirm in `memory.md` D-002). Follow the project's formatter/linter config (e.g. Spotless/Checkstyle). CI fails on violations.
+- **K1** Java 21, Spring Boot `4.2.1` (confirmed in `memory.md` D-002 / D-044). Follow the project's formatter/linter config (e.g. Spotless/Checkstyle). CI fails on violations.
 - **K2** Naming: packages lowercase; classes `PascalCase`; methods/fields `camelCase`; constants `UPPER_SNAKE_CASE`; DB `snake_case`.
 - **K3** Constructor injection only. No field injection. No static mutable state.
 - **K4** Prefer immutable DTOs (`record`). Use `Optional` for absent return values, never for fields/parameters.

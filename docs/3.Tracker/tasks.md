@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | v1.1 — later-stage decisions added |
 | **Last updated** | 2026-12-23 |
-| **Current stage** | Setup — not started |
+| **Current stage** | Setup — Phase 0 in progress (`feature/phase-0-foundation`) |
 | **Companion docs** | `START-HERE.md` (how to work) · `build-guide.md` (how to build) · `learning.md` (labs) · `load-testing.md` (traffic) · `memory.md` (state, decisions) |
 
 > **🆕 Later-Stage Decisions Banner (2026-12-23):** Tasks marked `🆕 [Later-stage decision — 2026-12-23]` were added from `ShopSphere_Updated_Documentation` (link-based email verification via Brevo + login gate, JWT access & hashed/rotated/revocable refresh sessions, and Cloudinary profile pictures). Inspect actual Flyway migrations and table/column names before writing SQL — do not assume V16–V18 are unused.
@@ -41,7 +41,7 @@ Update this table at the end of each stage.
 
 | Stage | Covers | Status | Finished on | Note |
 |---|---|---|---|---|
-| **Setup** | Phases 0–1 | ⬜ not started | | |
+| **Setup** | Phases 0–1 | 🟨 in progress | | Spring Boot `4.2.1`, PostgreSQL `18.6`, `.env`, README, docs, Flyway verified |
 | **A — Make it work (naive)** | Phases 2–7, Build parts | ⬜ | | |
 | **Safety net** | Tests, 1M-row seed, dashboards | ⬜ | | |
 | **B — Make it correct** | Phase 10 + Break & fix in 4, 6, 7 | ⬜ | | |
@@ -81,19 +81,19 @@ Update this table at the end of each stage.
 # SETUP
 
 ## Phase 0 — Foundation  *(`build-guide` Parts 0–1)*
-- [ ] Create repository, `.gitignore`, `README.md`, `.env.example` (real `.env` git-ignored)
-- [ ] Copy all 10 docs into `/docs`; link `START-HERE.md` from the README
+- [~] Create repository, `.gitignore`, `README.md`, `.env.example` (real `.env` git-ignored) *(repo, `README.md`, and `shopsphere/.gitignore` ignoring `.env` done; `.env.example` and root `.gitignore` still todo)*
+- [x] Copy all 10 docs into `/docs`; link `START-HERE.md` from the README
 - [ ] (Optional) add `CLAUDE.md` / `.cursorrules` from the template in `START-HERE.md` §5.1
-- [ ] Generate the Spring Boot project (Web, Validation, Security, Data JPA, PostgreSQL, Flyway, Actuator, springdoc, Lombok) 🔶 confirm stack (`memory.md` D-002)
-- [ ] Module package skeleton per `architecture.md` §5
-- [ ] `docker-compose.yml` with PostgreSQL
-- [ ] `application.yml`: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10 (small on purpose), profiles `local` / `test`
+- [~] Generate the Spring Boot project (Web, Validation, Security, Data JPA, PostgreSQL, Flyway, Actuator, springdoc, Lombok) *(done: Web MVC, Validation, Security, Data JPA, PostgreSQL, `spring-boot-starter-flyway` + `flyway-database-postgresql`, `dotenv-java`, DevTools, Lombok on **Java 21 + Spring Boot `4.2.1` + Maven Wrapper `3.9.16`**; **pending:** Actuator, springdoc OpenAPI)*
+- [ ] Module package skeleton per `architecture.md` §5 *(currently only `com.anurag.shopsphere.ShopsphereApplication`)*
+- [ ] `docker-compose.yml` with PostgreSQL *(using local PostgreSQL `18.6` for now)*
+- [~] `application.yml`: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10 (small on purpose), profiles `dev` / `staging` / `prod` / `test` *(done: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10, `flyway.enabled: true`, `locations: classpath:db/migration`, `application-dev.yml`, `application-staging.yml`, `application-prod.yml` with default `dev`; **pending:** `test` profile)*
 - [ ] Global exception handler + error format (`design.md` §10.1)
 - [ ] Correlation/request-ID filter and structured logging baseline
 - [ ] Testcontainers PostgreSQL base test class
 - [ ] Formatter/linter wired into the build
-- [ ] `GET /actuator/health` returns UP
-- [ ] Walking skeleton: `V1` (users), entity, repository, `GET /api/v1/ping` counting rows
+- [ ] `GET /actuator/health` returns UP *(App boots cleanly on `http://localhost:8080` in ~4s with default Spring Security; Actuator not added yet)*
+- [~] Walking skeleton: `V1` (users), entity, repository, `GET /api/v1/ping` counting rows *(Flyway verified end-to-end with throwaway `V1__test_flyway.sql`, now removed; `shopsphere/src/main/resources/db/migration/` is empty and ready for real `V1__create_users.sql`)*
 
 **Done when:** `docker compose up` + `mvn verify` is green and `/ping` returns a count from the real database.
 
