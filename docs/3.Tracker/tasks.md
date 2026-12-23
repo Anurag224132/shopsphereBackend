@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | v1.1 — later-stage decisions added |
 | **Last updated** | 2026-12-23 |
-| **Current stage** | Setup — Phase 0 in progress (`feature/phase-0-foundation`) |
+| **Current stage** | Setup — Phase 0 merged to `main` (`f167e0b`); starting Phase 1 (`feature/phase-1-database-schema`) |
 | **Companion docs** | `START-HERE.md` (how to work) · `build-guide.md` (how to build) · `learning.md` (labs) · `load-testing.md` (traffic) · `memory.md` (state, decisions) |
 
 > **🆕 Later-Stage Decisions Banner (2026-12-23):** Tasks marked `🆕 [Later-stage decision — 2026-12-23]` were added from `ShopSphere_Updated_Documentation` (link-based email verification via Brevo + login gate, JWT access & hashed/rotated/revocable refresh sessions, and Cloudinary profile pictures). Inspect actual Flyway migrations and table/column names before writing SQL — do not assume V16–V18 are unused.
@@ -93,7 +93,7 @@ Update this table at the end of each stage.
 - [ ] Testcontainers PostgreSQL base test class
 - [ ] Formatter/linter wired into the build
 - [ ] `GET /actuator/health` returns UP *(App boots cleanly on `http://localhost:8080` in ~4s with default Spring Security; Actuator not added yet)*
-- [~] Walking skeleton: `V1` (users), entity, repository, `GET /api/v1/ping` counting rows *(Flyway verified end-to-end with throwaway `V1__test_flyway.sql`, now removed; `shopsphere/src/main/resources/db/migration/` is empty and ready for real `V1__create_users.sql`)*
+- [~] Walking skeleton: `V1` (users), entity, repository, `GET /api/v1/ping` counting rows *(Flyway verified end-to-end with throwaway `V1__test_flyway.sql`, now removed; dev `public` schema verified clean `<< Empty Schema >>` on `dev` profile boot in `3.784s`; ready for real `V1__create_users.sql`)*
 
 **Done when:** `docker compose up` + `mvn verify` is green and `/ping` returns a count from the real database.
 
