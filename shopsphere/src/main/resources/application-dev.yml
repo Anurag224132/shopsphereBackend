@@ -1,0 +1,23 @@
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+
+  flyway:
+    clean-disabled: true
+
+server:
+  error:
+    include-message: always
+
+logging:
+  level:
+    root: INFO
+    com.anurag.shopsphere: DEBUG
+    org.flywaydb: INFO
