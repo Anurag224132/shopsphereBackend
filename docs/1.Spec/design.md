@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.3 — living document |
-| **Last updated** | 2026-12-23 |
+| **Status** | Draft v0.4 — living document |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | `prd.md` · `architecture.md` |
 | **Source DB diagram** | https://www.drawdb.app/share/-zP68ehcP7QkFl_WUr14vnhs |
 
@@ -78,18 +78,22 @@ Columns: **PK** primary key · **FK** foreign key · **NN** NOT NULL · **U** un
 
 Valid only when hash matches, `expires_at` is in the future, and `used_at IS NULL` (unused/unrevoked). Add an index on `token_hash` and an index supporting user-token lookup/cleanup.
 
-### 3.16 `refresh_tokens` 🆕 *(Later-stage decision — 2026-12-23)*
+### 3.16 `user_session` *(formerly `refresh_tokens`)* 🆕 *(Updated 2026-12-24; replaces draft §3.16 `refresh_tokens`)*
 | Column | Type (logical) | Constraints |
 |---|---|---|
-| id | UUID | PK |
+| session_id | UUID | PK |
 | user_id | UUID | NN, FK → `users` |
-| token_hash | VARCHAR | NN, **U** (store hash only, never raw token) |
+| refresh_token_hash | VARCHAR | NN, **U** (store hash only, never raw token) |
+| device_info | VARCHAR | nullable *(device/user-agent metadata; apply privacy controls)* |
+| ip_address | VARCHAR(45) | nullable |
 | expires_at | TIMESTAMPTZ | NN |
 | revoked_at | TIMESTAMPTZ | nullable |
-| created_at | TIMESTAMPTZ | NN |
-| replaced_by | UUID | nullable (optional reference to replacement token/session) |
+| replaced_by | UUID | nullable *(optional reference to replacement session for rotation/reuse detection)* |
+| created_at / updated_at | TIMESTAMPTZ | NN |
 
-Each row represents a refresh-token session/instance. Device/user-agent metadata may be added only if needed and with privacy controls. On refresh, invalidate the presented token and issue a replacement; if a previously rotated token is presented again, treat as possible token theft and revoke the affected token family/session per implemented policy.
+Each row represents a refresh-token session/instance. On refresh, invalidate the presented token and issue a replacement; if a previously rotated token is presented again, treat as possible token theft and revoke the affected token family/session per implemented policy.
+
+> **Diagram note (2026-12-24):** In the ER diagram, `users` shows shorthand `password` and `profile_picture` and omits `email_verified` and `email_verification_tokens`. Per the confirmed `2026-12-23` decisions, Flyway SQL should keep **`password_hash`**, **`email_verified` (`BOOLEAN NOT NULL DEFAULT false`)**, **`profile_picture_url`**, **`profile_picture_public_id`**, and the **`email_verification_tokens`** table.
 
 ### 3.2 `products` ✅
 | Column | Type | Constraints |
@@ -150,7 +154,7 @@ Composite PK `(product_id, category_id)`.
 
 Unique `(cart_id, product_id)`.
 
-### 3.8 `orders` ✅
+### 3.8 `orders` ✅ *(updated 2026-12-24; ER diagram labels this `order`, SQL table stays `orders`)*
 | Column | Type | Constraints |
 |---|---|---|
 | order_id | UUID | PK |
@@ -158,24 +162,27 @@ Unique `(cart_id, product_id)`.
 | status | VARCHAR(20) | NN |
 | currency | CHAR(3) | NN |
 | total_amount | NUMERIC(12,2) | NN, CHECK `>= 0` |
-| shipping_name | VARCHAR(120) | snapshot |
-| shipping_phone_number | VARCHAR(20) | snapshot |
-| shipping_address_line1 | VARCHAR(255) | snapshot |
-| shipping_address_line2 | VARCHAR(255) | snapshot |
-| shipping_landmark | VARCHAR(255) | snapshot |
-| shipping_city / shipping_state / shipping_country | VARCHAR | snapshot |
-| shipping_pincode | VARCHAR(12) | snapshot |
+| name | VARCHAR(120) | address snapshot |
+| mobile_number | VARCHAR(20) | address snapshot |
+| address_line | VARCHAR(255) | address snapshot |
+| landmark | VARCHAR(255) | address snapshot |
+| city / state / country | VARCHAR | address snapshot |
+| pincode | VARCHAR(12) | address snapshot |
+| address_type | VARCHAR(10) | address snapshot (`HOME` / `OFFICE` / `OTHER`) |
 | created_at / updated_at | TIMESTAMPTZ | NN |
 
-### 3.9 `order_item` ✅
+### 3.9 `order_item` ✅ *(updated 2026-12-24)*
 | Column | Type | Constraints |
 |---|---|---|
 | order_item_id | UUID | PK |
 | order_id | UUID | NN, FK → orders |
 | product_id | UUID | NN, FK → products |
+| product_name | VARCHAR(200) | NN, purchase-time snapshot |
+| product_sku | VARCHAR(64) | NN, purchase-time snapshot |
 | quantity | INT | NN, CHECK `> 0` |
 | unit_price | NUMERIC(12,2) | NN, purchase-time price |
-| total_price | NUMERIC(12,2) | NN (= unit_price × quantity) |
+| total_amount | NUMERIC(12,2) | NN (= unit_price × quantity) |
+| created_at / updated_at | TIMESTAMPTZ | NN |
 
 ### 3.10 `payment` ✅
 | Column | Type | Constraints |
@@ -193,32 +200,33 @@ Unique `(cart_id, product_id)`.
 
 Unique `(order_id, attempt_number)`. Failed attempts are **kept**, never overwritten.
 
-### 3.11 `address` ✅
+### 3.11 `address` ✅ *(updated 2026-12-24)*
 | Column | Type | Constraints |
 |---|---|---|
 | address_id | UUID | PK |
 | user_id | UUID | NN, FK → users |
-| name, phone_number | VARCHAR | |
-| address_line1, address_line2, landmark | VARCHAR | |
+| name, mobile_number | VARCHAR | |
+| address_line, landmark | VARCHAR | |
 | city, state, country, pincode | VARCHAR | |
 | address_type | VARCHAR(10) | `HOME` / `OFFICE` / `OTHER` |
+| is_default | BOOLEAN | NN, default `false` *(partial unique index per user where `is_default = true`)* |
 | created_at / updated_at | TIMESTAMPTZ | NN |
 
-### 3.12 `audit_log` ✅
+### 3.12 `audit_log` ✅ *(updated 2026-12-24)*
 | Column | Type | Constraints |
 |---|---|---|
 | audit_log_id | UUID | PK |
 | user_id | UUID | FK → users (nullable for system actions 🔶) |
 | action | VARCHAR(80) | NN |
-| entity_type | VARCHAR(60) | NN |
-| entity_id | VARCHAR(64) | NN |
+| entity_type | VARCHAR(60) | NN (`EntityType` enum) |
+| entity_id | UUID | NN |
 | description | TEXT | |
-| timestamp | TIMESTAMPTZ | NN |
 | ip_address | VARCHAR(45) | |
+| created_at | TIMESTAMPTZ | NN |
 
 Append-only: no UPDATE/DELETE from application code.
 
-### 3.13 `notification` ✅
+### 3.13 `notification` ✅ *(updated 2026-12-24)*
 | Column | Type | Constraints |
 |---|---|---|
 | notification_id | UUID | PK |
@@ -226,35 +234,38 @@ Append-only: no UPDATE/DELETE from application code.
 | type / status / channel | VARCHAR | enums above |
 | title, message | VARCHAR / TEXT | |
 | reference_type, reference_id | VARCHAR | e.g. `ORDER`, orderId |
-| created_at, sent_at | TIMESTAMPTZ | |
+| created_at / updated_at | TIMESTAMPTZ | NN |
 
-### 3.14 `return_request` ✅
+### 3.14 `return_request` ✅ *(updated 2026-12-24)*
 | Column | Type | Constraints |
 |---|---|---|
 | return_request_id | UUID | PK |
-| order_id | UUID | NN, FK → orders (1:N per source) |
+| order_id | UUID | NN, FK → orders |
+| order_item_id | UUID | NN, FK → order_item *(item-level returns)* |
 | reason | TEXT | |
 | status | VARCHAR(20) | |
-| requested_at, processed_at | TIMESTAMPTZ | |
 | refund_status | VARCHAR(20) | |
+| requested_at, processed_at | TIMESTAMPTZ | |
 
-## 4. Relationships ✅
+## 4. Relationships ✅ *(updated 2026-12-24)*
 
 | # | Parent | Child | Type | FK |
 |---|---|---|---|---|
 | 1 | User | Address | 1:N | address.user_id |
-| 2 | User | Cart | 1:N | cart.user_id |
-| 3 | User | Order | 1:N | orders.user_id |
-| 4 | User | AuditLog | 1:N | audit_log.user_id |
-| 5 | User | Notification | 1:N | notification.user_id |
-| 6 | Cart | CartItem | 1:N | cart_item.cart_id |
-| 7 | Product | CartItem | 1:N | cart_item.product_id |
-| 8 | Order | OrderItem | 1:N | order_item.order_id |
-| 9 | Product | OrderItem | 1:N | order_item.product_id |
-| 10 | Order | Payment | 1:N | payment.order_id |
-| 11 | Order | ReturnRequest | 1:N | return_request.order_id |
-| 12 | Product | Inventory | 1:1 | inventory.product_id |
-| 13 | Product | Category | N:N | via product_category |
+| 2 | User | UserSession | 1:N | user_session.user_id |
+| 3 | User | Cart | 1:N | cart.user_id |
+| 4 | User | Order | 1:N | orders.user_id |
+| 5 | User | AuditLog | 1:N | audit_log.user_id |
+| 6 | User | Notification | 1:N | notification.user_id |
+| 7 | Cart | CartItem | 1:N | cart_item.cart_id |
+| 8 | Product | CartItem | 1:N | cart_item.product_id |
+| 9 | Order | OrderItem | 1:N | order_item.order_id |
+| 10 | Product | OrderItem | 1:N | order_item.product_id |
+| 11 | Order | Payment | 1:N | payment.order_id |
+| 12 | Order | ReturnRequest | 1:N | return_request.order_id |
+| 13 | OrderItem | ReturnRequest | 1:N | return_request.order_item_id |
+| 14 | Product | Inventory | 1:1 | inventory.product_id |
+| 15 | Product | Category | N:N | via product_category |
 
 ## 5. Indexes
 
@@ -374,12 +385,12 @@ These close gaps in the source. Accept, adjust or reject each.
 | S6 | `payment.status` add `REFUNDED` (or rely on S5) | Reflect refund on the payment |
 | S7 | `inventory_movement` (ledger: product, type, qty, order_id?, actor, reason, at) | Audit trail for stock changes; enables reconciliation and "investigate inventory issues" (inventory manager capability) |
 | S8 | `outbox` table (Phase 12) | Reliable event publishing |
-| S9 | `refresh_tokens` table (`id, user_id, token_hash UNIQUE, expires_at, revoked_at, created_at, replaced_by?`) | **Confirmed 🆕 [Later-stage decision — 2026-12-23]** (see §3.16; resolves OQ-04) |
+| S9 | `user_session` table (`session_id, user_id, refresh_token_hash UNIQUE, device_info, ip_address, expires_at, revoked_at, replaced_by?, created_at, updated_at`) | **Confirmed 🆕 [Later-stage decision — 2026-12-23, refined 2026-12-24]** (renamed from `refresh_tokens`; see §3.16; resolves OQ-04) |
 | S10 | `users.last_login_at`, `failed_login_count`, `locked_until` | Brute-force protection |
 | S11 | `orders.status_history` table | Full transition history for support/audit; backs `GET /orders/{id}/tracking` |
 | S12 | `password_reset_token` + `email_verification_tokens` (`id, user_id, token_hash UNIQUE, expires_at, used_at, created_at`) | `email_verification_tokens` **confirmed 🆕 [Later-stage decision — 2026-12-23]** (see §3.15); `password_reset_token` remains proposed |
 | S17 | 🆕 `users.email_verified` (`BOOLEAN NOT NULL DEFAULT false`), `users.profile_picture_url` (nullable), `users.profile_picture_public_id` (nullable) | **Confirmed 🆕 [Later-stage decision — 2026-12-23]** (see §3.1; link-based verification + Cloudinary profile pictures) |
-| S13 | `address.is_default` (partial unique index per user) + `address.deleted_at` | Default address selection; soft delete keeps order snapshots valid |
+| S13 | `address.is_default` (adopted in §3.11; partial unique index per user) + `address.deleted_at` (still proposed) | Default address selection; soft delete keeps order snapshots valid |
 | S14 | `product_image` (product_id, url, alt, sort_order, is_primary) | Product images endpoints |
 | S15 | `webhook_event` (provider, event_id **UNIQUE**, type, payload, received_at, processed_at, status) | Makes the payment webhook idempotent and replayable |
 | S16 | `notification_preference` (user_id, type, channel, enabled) | Per-user notification opt-out |

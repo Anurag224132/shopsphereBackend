@@ -126,7 +126,7 @@ Update this table at the end of each stage.
 - [ ] 🆕 **[Later-stage decision — 2026-12-23]** Schema & User model update (inspect existing Flyway versions & table/column names first):
   - [ ] Add `email_verified` (`BOOLEAN NOT NULL DEFAULT false`), `profile_picture_url` (nullable), `profile_picture_public_id` (nullable) to `users`
   - [ ] Add `email_verification_tokens` entity, repository, migration (FK, NOT NULL, UNIQUE `token_hash`, lookup/cleanup indexes)
-  - [ ] Add `refresh_tokens` entity, repository, migration (FK, NOT NULL, UNIQUE `token_hash`, `revoked_at`, optional `replaced_by`, indexes)
+  - [ ] Add `user_session` entity, repository, migration *(renamed from `refresh_tokens` 2026-12-24; FK, NOT NULL, UNIQUE `refresh_token_hash`, `device_info`, `ip_address`, `revoked_at`, optional `replaced_by`, indexes)*
   - [ ] Confirm app starts with Hibernate schema validation (`ddl-auto: validate`) once Flyway owns schema
 - [ ] `POST /auth/register` — validation, unique email, BCrypt hash, **role hard-coded to CUSTOMER**, `email_verified = false`, generic non-enumerating response where appropriate 🆕 **[2026-12-23]**
 - [ ] 🆕 **[Later-stage decision — 2026-12-23] Link-based email verification (Brevo, NOT OTP):**
