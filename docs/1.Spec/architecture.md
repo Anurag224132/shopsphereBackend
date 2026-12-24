@@ -92,7 +92,7 @@ The source lists 11 business domains. Each becomes a top-level package.
 
 | Module | Responsibility | Owns tables | Depends on |
 |---|---|---|---|
-| **auth** | Registration, login, JWT access/refresh issue/validate/rotate, logout & logout-all, link-based email verification token lifecycle, account-state checks 🆕 *(updated 2026-12-23)* | `email_verification_tokens`, `refresh_tokens` (uses users) | user, email adapter |
+| **auth** | Registration, login, JWT access/refresh issue/validate/rotate, logout & logout-all, link-based email verification token lifecycle, account-state checks 🆕 *(updated 2026-12-23 / 2026-12-24)* | `email_verification_tokens`, `user_session` (uses users) | user, email adapter |
 | **user** | Profile, addresses, profile-picture upload/delete coordination, admin user management 🆕 *(updated 2026-12-23)* | `users`, `address` | cloudinary adapter |
 | **email delivery adapter** 🆕 | Brevo Transactional Email API wrapper; does **not** own token lifecycle or account state; surfaces delivery errors explicitly | — | — |
 | **cloudinary adapter** 🆕 | Uploads/deletes image assets via env credentials; retains public IDs for replace/delete | — | — |
@@ -234,7 +234,7 @@ The source says a payment timeout means the customer tries again with a new atte
 ```
 1. User submits credentials → backend checks password, account status, AND email_verified
 2. Backend issues short-lived access JWT + longer-lived refresh token
-3. Backend stores ONLY the refresh-token hash + session metadata + expiry in refresh_tokens
+3. Backend stores ONLY the refresh-token hash + session metadata (`device_info`, `ip_address`) + expiry in `user_session`
 4. Client sends access token on protected API calls
 5. On access expiry → client calls POST /api/v1/auth/refresh
 6. Backend validates refresh-token hash + session state → revokes/consumes old token → issues new pair (rotation)
