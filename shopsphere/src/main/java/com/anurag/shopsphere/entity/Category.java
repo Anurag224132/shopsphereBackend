@@ -27,6 +27,7 @@ public class Category extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private CategoryStatus categoryStatus;
+    @Builder.Default
+    private CategoryStatus categoryStatus = CategoryStatus.ACTIVE;
 
 }

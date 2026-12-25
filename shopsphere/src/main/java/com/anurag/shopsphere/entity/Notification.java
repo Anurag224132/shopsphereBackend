@@ -32,7 +32,8 @@ public class Notification extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private NotificationStatus notificationStatus;
+    @Builder.Default
+    private NotificationStatus notificationStatus = NotificationStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "channel", nullable = false)

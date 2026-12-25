@@ -36,7 +36,8 @@ public class Payment extends BaseEntity {
     private BigDecimal amount;
 
     @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    @Builder.Default
+    private String currency = "INR";
 
     @Column(name = "transaction_reference")
     private String transactionReference;
@@ -53,6 +54,7 @@ public class Payment extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private PaymentStatus paymentStatus;
+    @Builder.Default
+    private PaymentStatus paymentStatus = PaymentStatus.INITIATED;
 
 }

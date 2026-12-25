@@ -37,11 +37,13 @@ public class ReturnRequest {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private ReturnStatus status;
+    @Builder.Default
+    private ReturnStatus status = ReturnStatus.REQUESTED;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "refund_status", nullable = false)
-    private RefundStatus refundStatus;
+    @Builder.Default
+    private RefundStatus refundStatus = RefundStatus.NONE;
 
     @CreatedDate
     @Column(name = "requested_at", nullable = false, updatable = false)

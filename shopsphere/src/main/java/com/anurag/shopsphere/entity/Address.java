@@ -53,5 +53,6 @@ public class Address extends BaseEntity {
     private AddressType addressType;
 
     @Column(name = "is_default")
-    private Boolean isDefault;
+    @Builder.Default
+    private Boolean isDefault = false;
 }

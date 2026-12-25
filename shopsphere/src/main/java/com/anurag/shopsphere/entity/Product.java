@@ -37,7 +37,8 @@ public class Product extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private ProductStatus productStatus;
+    @Builder.Default
+    private ProductStatus productStatus = ProductStatus.ACTIVE;
 
     @ManyToMany
     @JoinTable(

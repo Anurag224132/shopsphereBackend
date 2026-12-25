@@ -25,5 +25,6 @@ public class Cart extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private CartStatus cartStatus;
+    @Builder.Default
+    private CartStatus cartStatus = CartStatus.ACTIVE;
 }

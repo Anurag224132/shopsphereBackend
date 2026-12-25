@@ -28,10 +28,12 @@ public class Order extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private OrderStatus orderStatus;
+    @Builder.Default
+    private OrderStatus orderStatus = OrderStatus.CREATED;
 
     @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    @Builder.Default
+    private String currency = "INR";
 
     @Column(name = "total_amount", nullable = false)
     private BigDecimal totalAmount;
