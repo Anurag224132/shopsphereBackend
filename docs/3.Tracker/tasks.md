@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Version** | v1.1 — later-stage decisions added |
-| **Last updated** | 2026-12-23 |
-| **Current stage** | Setup — Phase 0 merged to `main` (`f167e0b`); starting Phase 1 (`feature/phase-1-database-schema`) |
+| **Last updated** | 2026-12-26 |
+| **Current stage** | Phase 1 complete (V1–V4 schema migrations pushed on `feature/phase-1-database-schema`; indexes & seeds deferred) — ready for **Stage A, Phase 2 (Auth and Users)** |
 | **Companion docs** | `START-HERE.md` (how to work) · `build-guide.md` (how to build) · `learning.md` (labs) · `load-testing.md` (traffic) · `memory.md` (state, decisions) |
 
 > **🆕 Later-Stage Decisions Banner (2026-12-23):** Tasks marked `🆕 [Later-stage decision — 2026-12-23]` were added from `ShopSphere_Updated_Documentation` (link-based email verification via Brevo + login gate, JWT access & hashed/rotated/revocable refresh sessions, and Cloudinary profile pictures). Inspect actual Flyway migrations and table/column names before writing SQL — do not assume V16–V18 are unused.
@@ -41,7 +41,7 @@ Update this table at the end of each stage.
 
 | Stage | Covers | Status | Finished on | Note |
 |---|---|---|---|---|
-| **Setup** | Phases 0–1 | 🟨 in progress | | Spring Boot `4.2.1`, PostgreSQL `18.6`, `.env`, README, docs, Flyway verified |
+| **Setup** | Phases 0–1 | ✅ core done | 2026-12-26 | Spring Boot `4.2.1`, PostgreSQL `18.6`, all 16 tables in `V1`–`V4` + entity defaults pushed (`b0c5657`); indexes/seeds deferred |
 | **A — Make it work (naive)** | Phases 2–7, Build parts | ⬜ | | |
 | **Safety net** | Tests, 1M-row seed, dashboards | ⬜ | | |
 | **B — Make it correct** | Phase 10 + Break & fix in 4, 6, 7 | ⬜ | | |
@@ -97,23 +97,23 @@ Update this table at the end of each stage.
 
 **Done when:** `docker compose up` + `mvn verify` is green and `/ping` returns a count from the real database.
 
-## Phase 1 — Database and Migrations  *(`build-guide` §2.1, Part 4)*
-- [ ] Review `design.md` §3–§8; resolve OQ-03, OQ-10; accept/reject schema additions S1–S16
-- [ ] Migrations (one file per group):
-  - [ ] `V1` users
-  - [ ] `V2` category, products, product_category, inventory
-  - [ ] `V3` cart, cart_item, orders, order_item, payment
-  - [ ] `V4` address, audit_log, notification, return_request
-  - [ ] `V5` accepted additions (refund, inventory_movement, idempotency_record, status history, tokens, webhook_event, …)
-- [ ] All CHECK constraints: price ≥ 0, stock ≥ 0, quantity > 0, totals ≥ 0, payment amount > 0
-- [ ] Partial unique indexes: one ACTIVE cart per user; one SUCCESS payment per order
-- [ ] `UNIQUE (order_id, attempt_number)`, `UNIQUE (cart_id, product_id)`, unique email/SKU
-- [ ] Initial indexes (`design.md` §5)
-- [ ] **Constraint tests:** violate every constraint by hand in `psql`, then in an automated test
-- [ ] Small dev seed: admin, inventory manager, a few products — no real credentials
-- [ ] **Large-volume seeder:** 1M products, 200k users, 2M orders via `generate_series`, then `ANALYZE`, then a `pg_dump` snapshot 🧪 *(mandatory before any performance work; 20 rows teach you nothing)*
+## Phase 1 — Database and Migrations  *(`build-guide` §2.1, Part 4)* — ✅ Complete *(core schema done; indexes, constraint tests & seeds deferred)*
+- [x] Review `design.md` §3–§8; resolve OQ-03, OQ-10; accept/reject schema additions S1–S16 *(aligned with current 15 entities + `product_category` join table; future Stage-B tables deferred)*
+- [x] Migrations (one file per group, pushed in `b0c5657`):
+  - [x] `V1__create_user_email_verification_address_notification_audit_log_user_session.sql` — `users`, `email_verification_tokens`, `address`, `notification`, `audit_log`, `user_session`
+  - [x] `V2__create_catalog_and_inventory.sql` — `category`, `products`, `product_category`, `inventory`
+  - [x] `V3__create_cart.sql` — `cart`, `cart_item`
+  - [x] `V4__create_orders_payment_and_return.sql` — `orders`, `order_item`, `payment`, `return_request`
+  - [ ] `V5` accepted additions (refund, inventory_movement, idempotency_record, status history, webhook_event, …) *(deferred until those features are built)*
+- [x] All CHECK constraints: price ≥ 0, stock ≥ 0, quantity > 0, totals ≥ 0, payment amount > 0, plus all enum checks
+- [ ] Partial unique indexes: one ACTIVE cart per user; one SUCCESS payment per order *(deferred to `V5__add_indexes.sql` when data is added)*
+- [x] `UNIQUE (order_id, attempt_number)`, `UNIQUE (cart_id, product_id)`, unique email/SKU, `UNIQUE (inventory.product_id)`, `UNIQUE (idempotency_key)`, unique token hashes
+- [ ] Initial indexes (`design.md` §5) *(deferred to `V5__add_indexes.sql` when data is added)*
+- [ ] **Constraint tests:** violate every constraint by hand in `psql`, then in an automated test *(deferred)*
+- [ ] Small dev seed: admin, inventory manager, a few products — no real credentials *(deferred to Phases 2–3)*
+- [ ] **Large-volume seeder:** 1M products, 200k users, 2M orders via `generate_series`, then `ANALYZE`, then a `pg_dump` snapshot 🧪 *(deferred — mandatory before any performance work)*
 
-**Done when:** migrations apply to an empty DB, and every constraint has a failing-case test.
+**Status (2026-12-26):** Phase 1 core schema complete (`V1`–`V4` for all 16 tables + matching `@Builder.Default` entity defaults compiled and pushed). **Moving to Phase 2 — Authentication and Users.** *(Indexes, DB validation test, constraint tests, and seeds tracked locally to add once data is inserted.)*
 
 ---
 
