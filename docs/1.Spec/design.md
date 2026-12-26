@@ -438,7 +438,17 @@ Rules: multi-item reservations run in one transaction, ordered by `product_id`; 
 - Base path: `/api/v1`. JSON. `Authorization: Bearer <jwt>` for protected routes.
 - **Idempotency:** `Idempotency-Key` header required on `POST /orders` and `POST /payments` 🔶.
 - **Pagination:** `?page=0&size=20&sort=createdAt,desc` (size capped, e.g. 100). Response wrapper: `{ content, page, size, totalElements, totalPages }`.
-- **Errors** (RFC 7807-style 🔶):
+- **Success** (`ApiResponse<T>` envelope, `200`/`201`; `204 No Content` stays empty):
+```json
+{
+  "data": { "id": 1, "name": "Sample Product", "price": 499.99 },
+  "message": "Product fetched successfully",
+  "traceId": "b3f1c2...",
+  "timestamp": "2026-12-26T11:20:00Z"
+}
+```
+*(Null fields such as `message` or `data` are omitted via `@JsonInclude(NON_NULL)`. Paginated lists put `{ content, page, size, totalElements, totalPages }` inside `data`.)*
+- **Errors** (RFC 7807-style, `Content-Type: application/problem+json` ✅ implemented in `ApiError` / `GlobalExceptionHandler`):
 ```json
 {
   "type": "https://shopsphere.dev/errors/insufficient-stock",
@@ -446,7 +456,21 @@ Rules: multi-item reservations run in one transaction, ordered by `product_id`; 
   "status": 409,
   "code": "INSUFFICIENT_STOCK",
   "detail": "Product SKU-123 has only 0 units available.",
-  "traceId": "b3f1c2..."
+  "traceId": "b3f1c2...",
+  "timestamp": "2026-12-26T11:12:00Z"
+}
+```
+Validation errors include an `errors` array (`errors` is omitted on non-validation responses):
+```json
+{
+  "type": "https://shopsphere.dev/errors/validation-error",
+  "title": "Validation failed",
+  "status": 400,
+  "code": "VALIDATION_ERROR",
+  "detail": "One or more fields failed validation.",
+  "traceId": "b3f1c2...",
+  "timestamp": "2026-12-26T11:12:00Z",
+  "errors": [{ "field": "email", "message": "Email must be valid" }]
 }
 ```
 - Status codes: 200/201/204 success · 400 validation · 401 unauthenticated · 403 forbidden · 404 not found (also for other users' resources) · 409 conflict (stock, invalid state, duplicate in progress) · 422 idempotency key reused with different body · 429 rate limited.
