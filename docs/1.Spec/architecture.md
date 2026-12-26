@@ -132,7 +132,7 @@ Dependency direction: `api → service → domain/repository`. Controllers conta
 |---|---|
 | **AuthN/AuthZ** | Stateless JWT filter; roles `CUSTOMER`, `ADMIN`, `INVENTORY_MANAGER`; method-level checks plus ownership checks in services |
 | **Validation** | Bean Validation at the API edge; business validation in services; DB constraints as the final guard |
-| **Error handling** | One global exception handler; RFC 7807-style problem responses; stable error codes; no stack traces or internals leaked |
+| **API responses & error handling** | Success (`200`/`201`) uses `ApiResponse<T>` (`data`, `message`, `traceId`, `timestamp`; `204` stays empty); errors use one global exception handler returning RFC 7807-style `ApiError` (`application/problem+json`) with stable uppercase codes and no stack traces or internals leaked |
 | **Audit** | Service-level audit calls for important actions (product change, stock adjustment, cancellation, admin actions, refunds) |
 | **Logging** | Structured JSON, correlation/request ID on every log line, never log passwords, tokens, card data, or full PII |
 | **Config & secrets** | Environment-based config; secrets from env/secret manager; nothing sensitive in Git. 🆕 **[Later-stage decision — 2026-12-23]** Also store **Brevo** API key + verified sender config, **Cloudinary** cloud name/API key/secret, **JWT** signing key/private key, frontend verification base URL, token lifetimes, and upload limits in env/secret manager; never log raw verification/refresh tokens, passwords, or provider credentials |

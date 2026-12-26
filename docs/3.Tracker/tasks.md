@@ -88,7 +88,7 @@ Update this table at the end of each stage.
 - [ ] Module package skeleton per `architecture.md` §5 *(currently only `com.anurag.shopsphere.ShopsphereApplication`)*
 - [ ] `docker-compose.yml` with PostgreSQL *(using local PostgreSQL `18.6` for now)*
 - [~] `application.yml`: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10 (small on purpose), profiles `dev` / `staging` / `prod` / `test` *(done: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10, `flyway.enabled: true`, `locations: classpath:db/migration`, `application-dev.yml`, `application-staging.yml`, `application-prod.yml` with default `dev`; **pending:** `test` profile)*
-- [ ] Global exception handler + error format (`design.md` §10.1)
+- [x] Global exception handler + error format (`design.md` §10.1) *(hybrid: `ApiResponse<T>` for success + RFC 7807-style `ApiError`, `GlobalExceptionHandler`, `ErrorCode`, `BusinessException`, `TraceIdUtil`)*
 - [ ] Correlation/request-ID filter and structured logging baseline
 - [ ] Testcontainers PostgreSQL base test class
 - [ ] Formatter/linter wired into the build
