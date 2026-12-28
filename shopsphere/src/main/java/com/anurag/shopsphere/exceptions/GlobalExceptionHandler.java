@@ -122,4 +122,22 @@ public class GlobalExceptionHandler {
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
     }
+
+    @ExceptionHandler(EmailSendingException.class)
+    public ResponseEntity<ApiError> handleEmailSendingException(EmailSendingException exception) {
+        String traceId = TraceIdUtil.resolve();
+        log.error("Email delivery failed [traceId={}]: {}", traceId, exception.getMessage(), exception);
+
+        ApiError body = ApiError.of(
+                ErrorCode.EMAIL_DELIVERY_FAILED,
+                ErrorCode.EMAIL_DELIVERY_FAILED.getDefaultDetail(),
+                traceId
+
+        );
+
+        return ResponseEntity
+                .status(ErrorCode.EMAIL_DELIVERY_FAILED.getStatus())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
+    }
 }

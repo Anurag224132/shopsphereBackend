@@ -29,7 +29,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND("resource-not-found", "Resource not found", "The requested resource was not found.", HttpStatus.NOT_FOUND),
     UNAUTHORIZED("unauthorized", "Authentication required", "Authentication is required to access this resource.", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("forbidden", "Access denied", "You do not have permission to access this resource.", HttpStatus.FORBIDDEN),
-    INTERNAL_SERVER_ERROR("internal-server-error", "Internal server error", "Something went wrong. Please try again later.", HttpStatus.INTERNAL_SERVER_ERROR);
+    INTERNAL_SERVER_ERROR("internal-server-error", "Internal server error", "Something went wrong. Please try again later.", HttpStatus.INTERNAL_SERVER_ERROR),
+    EMAIL_DELIVERY_FAILED("email-delivery-failed", "Email delivery failed", "Unable to send email at this time. Please try again later.", HttpStatus.BAD_GATEWAY);
 
     private static final String ERROR_TYPE_BASE = "https://shopsphere.dev/errors/";
 

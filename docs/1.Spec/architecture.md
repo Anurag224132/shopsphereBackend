@@ -109,22 +109,25 @@ The source lists 11 business domains. Each becomes a top-level package.
 
 **Boundary rule:** a module accesses another module's data **only through that module's public service interface**, never its repository or tables. This is what makes later extraction possible.
 
-## 5. Layering and Package Structure 🔶
+## 5. Layering and Package Structure ✅
 
 ```
 com.anurag.shopsphere
 ├── ShopsphereApplication
-├── common/            # error model, ids, money, time, idempotency, security utils
-├── config/            # security, jackson, openapi, async, scheduling
-└── <module>/          # auth, user, catalog, category, inventory, cart, order, ...
-    ├── api/           # controllers + request/response DTOs
-    ├── service/       # business logic, transaction boundaries, public module interface
-    ├── domain/        # entities, enums, state machines, domain exceptions
-    ├── repository/    # Spring Data / SQL
-    └── event/         # domain events (used later with outbox/Kafka)
+├── client/            # external API adapters (e.g. BrevoClient; later Cloudinary, payment gateway)
+├── config/            # configuration & typed @ConfigurationProperties (JpaAuditing, Brevo, Security)
+├── controller/        # REST controllers (added as Phase 2+ endpoints are built)
+├── dto/               # immutable request/response DTOs (Java records)
+├── entity/            # JPA entities + BaseEntity
+├── enums/             # domain enums & ErrorCode
+├── exceptions/        # BusinessException, EmailSendingException, GlobalExceptionHandler
+├── repository/        # Spring Data JPA repositories
+├── service/           # service interfaces (public module contracts)
+│   └── impl/          # service implementations + transaction boundaries
+└── utils/             # cross-cutting helpers (ApiResponse, ApiError, ErrorDetail, TraceIdUtil)
 ```
 
-Dependency direction: `api → service → domain/repository`. Controllers contain no business logic. Entities are never returned from controllers. Transactions start at the service layer.
+Dependency direction: `controller → service → repository/entity`, with external HTTP calls isolated in `client/` (called from `service/impl/`). Controllers contain no business logic. Entities are never returned from controllers. Transactions start at the service layer. *(Switched from feature-based to layer-based layout — see `memory.md` D-049.)*
 
 ## 6. Cross-Cutting Concerns
 

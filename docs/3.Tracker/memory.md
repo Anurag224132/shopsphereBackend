@@ -40,19 +40,19 @@ If two files disagree, use the "truth for" column. Fix the other file, or change
 | **Goal** | Secure, consistent, reliable, maintainable backend under concurrency and failure |
 | **Style** | Modular monolith first; Redis, Kafka, Docker, cloud, observability, microservices added when justified |
 | **Roles** | CUSTOMER, ADMIN, INVENTORY_MANAGER |
-| **Data store** | PostgreSQL `18.6` (local `localhost:5432/shopsphere`; UUID keys planned; Flyway configured & verified, test migration removed) |
-| **Stack** | Java 21 + **Spring Boot `4.2.1`** + Spring Data JPA + Spring Security + Flyway (`spring-boot-starter-flyway`) + PostgreSQL + Maven Wrapper `3.9.16` + `dotenv-java` — **DECIDED (D-002, D-044)** *(Actuator, springdoc OpenAPI, Testcontainers still pending)* |
-| **Current stage** | Setup — Phase 0 merged to `main` (`f167e0b`); starting **Phase 1** on branch `feature/phase-1-database-schema` |
-| **Last completed task** | Verified `dev` profile startup (`3.784s`, `open-in-view` warning gone, clean `<< Empty Schema >>` in PostgreSQL `18.6`); verified GitHub ruleset blocks direct push (`GH013`); merged PR #1 & PR #2 into `main` (`f167e0b`); adopted `main` (dev) / `staging` / `prod` branching flow (**D-046**) |
-| **Next task** | Phase 1: review `design.md` §3–§8 (resolve OQ-03, OQ-10) and write `V1__create_users.sql` (plus remaining Phase 0 items: `.env.example`, Actuator, OpenAPI, exception handler, package skeleton, `test` profile) |
-| **Blockers** | None. Answer OQ-01, 02, 03, 07 before Phase 6 (ideally before Phase 1). *(OQ-04 resolved 2026-12-23 — see D-039)* |
+| **Data store** | PostgreSQL `18.6` (local `localhost:5432/shopsphere`; UUID keys; Flyway `V1`–`V4` applied & validated with Hibernate `ddl-auto: validate`) |
+| **Stack** | Java 21 + **Spring Boot `4.2.1`** + Spring Data JPA + Spring Security + Flyway (`spring-boot-starter-flyway`) + PostgreSQL + Maven Wrapper `3.9.16` + `dotenv-java` + Brevo REST API (`RestClient`) — **DECIDED (D-002, D-038, D-044)** *(Actuator, springdoc OpenAPI, Testcontainers still pending)* |
+| **Current stage** | Stage A — **Phase 2 (Auth and Users)** in progress on `feature/phase-2-auth-and-users` |
+| **Last completed task** | Verified `EmailService`/`EmailServiceImpl` + `BrevoClient` end-to-end against Brevo API (`502 EMAIL_DELIVERY_FAILED` on failures); verified Flyway `V1`–`V4` + Hibernate `7.4.18.Final` `ddl-auto: validate` against PostgreSQL `18.6`; adopted layer-based package layout (**D-049**) |
+| **Next task** | Phase 2: add `sendVerificationEmail(...)`, token generation/hashing, `SecurityConfig` (BCrypt + JWT), `POST /api/v1/auth/register`, `verify-email`, `resend-verification`, and `login` |
+| **Blockers** | None. Answer OQ-01, 02, 03, 07 before Phase 6. *(OQ-04 & OQ-16 resolved 2026-12-23 — see D-037…D-041)* |
 
 ### Stage progress (mirror of `tasks.md` dashboard)
 
 | Stage | Status |
 |---|---|
-| Setup (Phases 0–1) | 🟨 in progress |
-| A — Make it work, naive (Phases 2–7) | ⬜ |
+| Setup (Phases 0–1) | ✅ core done |
+| A — Make it work, naive (Phases 2–7) | 🟨 in progress |
 | Safety net (tests, seed, dashboards) | ⬜ |
 | B — Make it correct (Phase 10 + fixes) | ⬜ |
 | C — Make it fast (query labs, Redis) | ⬜ ← good stopping point |
@@ -160,6 +160,7 @@ Keep this list current. Anything here is *intentionally* wrong for now.
 | D-046 | **Git branching & environment strategy:** Use 3 long-lived branches — **`main`** (dev/integration, default), **`staging`**, and **`prod`** (no redundant 4th `dev` branch). Feature branches (`feature/<phase>-<short-name>`) merge via PR into `main` → `staging` → `prod`. Protected by GitHub Rulesets (no direct push/force-push/delete) and paired with Spring Boot profiles (`application-dev.yml`, `application-staging.yml`, `application-prod.yml`) + GitHub Environments | DECIDED *(2026-12-23)* | Direct-push block verified (`GH013`); PR #1 & #2 merged into `main` (`f167e0b`). Clean up leftover `origin/dev` & `origin/feature/phase-0-foundation` when convenient |
 | D-047 | **ER diagram schema alignment (2026-12-24):** Refined `refresh_tokens` → **`user_session`** (`session_id`, `refresh_token_hash UNIQUE`, `device_info`, `ip_address`, `expires_at`, `revoked_at`, optional `replaced_by`, `created_at`, `updated_at`); added `order_item` product snapshots (`product_name`, `product_sku`, `total_amount`, timestamps), `orders` simplified address snapshot (`address_line`, `mobile_number`, `address_type`), `address.is_default`, `audit_log.entity_id` UUID + `created_at` + `EntityType` enum, `notification.updated_at`, and item-level `return_request.order_item_id`. SQL table remains **`orders`** (not reserved `order`); keeps `users.email_verified`, `profile_picture_url`, `profile_picture_public_id`, `password_hash`, and `email_verification_tokens` from D-037–D-042 | DECIDED *(2026-12-24)* | Updated `design.md` (v0.4), `architecture.md`, `tasks.md`, and `EntityType.java` (`REFRESH_TOKEN` → `USER_SESSION`) |
 | D-048 | **Hybrid API response contract (2026-12-26):** Success (`200`/`201`) uses lightweight `ApiResponse<T>` (`data`, `message`, `traceId`, `timestamp` with `@JsonInclude(NON_NULL)`; `204` stays empty); errors use RFC 7807-style `ApiError` (`application/problem+json`: `type`, `title`, `status`, `code`, `detail`, `traceId`, `timestamp`, optional `errors`) handled centrally by `GlobalExceptionHandler` with semantic uppercase `ErrorCode` values and shared `TraceIdUtil` (MDC `traceId` with UUID fallback) | DECIDED *(2026-12-26)* | Updated `design.md` §10.1, `architecture.md` §6, `tasks.md`; ready for Phase 2 |
+| D-049 | **Layer-based package structure (2026-12-28):** Standardized on lowercase layer-based packages (`client/`, `config/`, `controller/`, `dto/`, `entity/`, `enums/`, `exceptions/`, `repository/`, `service/impl/`, `utils/`) instead of feature-based module packages; moved `EmailService`/`EmailServiceImpl` out of `security/` into `service/` + `service/impl/` | DECIDED *(2026-12-28)* | Updated `architecture.md` §5, `rules.md` A1–A3, `tasks.md` |
 
 ---
 
@@ -357,6 +358,7 @@ Log every lab and every design change here. The **"what surprised me"** column i
 | 2026-12-23 | Setup / GitHub Flow (`main` → `feature/phase-1-database-schema`) | Verified `dev` profile startup (`3.784s`, PostgreSQL `18.6`, clean `<< Empty Schema >>`, no `open-in-view` warning); verified GitHub ruleset rejects direct push (`GH013`); merged PR #1 (`44559c4`) and PR #2 (`f167e0b`) into `main`; settled on `main` (dev) / `staging` / `prod` branching + Spring profiles; created `feature/phase-1-database-schema` | D-046 | Resolve OQ-03/OQ-10 and add `V1__create_users.sql` (plus remaining Phase 0 items as needed) |
 | 2026-12-24 | Phase 1 / Schema & Enums (`feature/phase-1-database-schema`) | Added `EntityType` enum (`USER_SESSION` replacing `REFRESH_TOKEN`); updated `design.md` (v0.4), `architecture.md`, `tasks.md`, and `memory.md` to match latest ER diagram (`user_session`, `address.is_default`, `order_item` snapshots, `return_request.order_item_id`, `audit_log` UUID/`created_at`) while retaining `orders` and `2026-12-23` auth/Cloudinary columns | D-047 | Write Flyway migrations (`V1__...sql`, `V2__...sql`, …) |
 | 2026-12-26 | Phase 0/1 Wrap-up & Error Handling (`feature/api-response-error-handling`) | Merged `V1`–`V4` schema migrations + entity defaults into `main` (PR #7, `e9f7b50`; indexes/seeds deferred); implemented hybrid `ApiResponse<T>` + RFC 7807 `ApiError`, `GlobalExceptionHandler`, `ErrorCode`, `BusinessException`, `ErrorDetail`, `TraceIdUtil`; tested via Postman and removed temporary `testonly/` & `SecurityConfig` plus commented-out drafts; synced `design.md`, `architecture.md`, `tasks.md`, `memory.md` | D-048 | Commit & PR `feature/api-response-error-handling` → start Phase 2 (Auth and Users) |
+| 2026-12-28 | Phase 2 / Repositories, Brevo Email & Structure Alignment (`feature/phase-2-auth-and-users`) | Merged PR #8 (`409670e`); added all 15 JPA repositories (`a117871`); implemented & cleaned up Brevo transactional email adapter (`BrevoProperties`, `BrevoClientConfig` with 5s/10s timeouts, `BrevoClient`, `BrevoRequestDto`, `BrevoResponseDto`, `EmailSendingException` → `502 EMAIL_DELIVERY_FAILED`); removed unused `spring-boot-starter-mail`; moved `EmailService`/`EmailServiceImpl` to `service/` + `service/impl/`; verified end-to-end against Brevo API and Flyway `V1`–`V4` + Hibernate `ddl-auto: validate` against PostgreSQL `18.6`; aligned docs with layer-based layout and ticked completed boxes | D-049 | Commit Brevo & doc changes → implement `sendVerificationEmail`, `SecurityConfig`, `register`/`verify-email`/`resend-verification`/`login` |
 
 ### Session entry template
 

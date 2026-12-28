@@ -55,9 +55,9 @@ Any code, migration or test that breaks these is a bug.
 
 ## 3. Architecture Rules
 
-- **A1** Modular monolith. One top-level package per module (`design.md`/`architecture.md` §4).
-- **A2** Layers: `api → service → domain/repository`. No business logic in controllers. No web types (`HttpServletRequest`, DTOs) in the domain layer.
-- **A3** A module may call another module **only through its public service interface**. Never import another module's repository or entity.
+- **A1** Modular monolith using a consistent **layer-based** package layout (`architecture.md` §5, `memory.md` D-049): `client/`, `config/`, `controller/`, `dto/`, `entity/`, `enums/`, `exceptions/`, `repository/`, `service/` (+ `service/impl/`), and `utils/`. Keep package names lowercase.
+- **A2** Layers: `controller → service → repository/entity`, with external providers isolated in `client/`. No business logic in controllers. No web types (`HttpServletRequest`, DTOs) in entities or repositories.
+- **A3** Prefer calling business logic through `service/` interfaces rather than bypassing directly into another domain's repository from a controller or unrelated adapter.
 - **A4** Never return JPA entities from controllers. Use request/response DTOs.
 - **A5** Transaction boundaries live in the **service** layer. Keep transactions short. Never call an external system (payment gateway, Kafka, HTTP) while holding a database lock or inside a long transaction.
 - **A6** Order and payment state changes go through a single state-machine class per aggregate (`canTransition(from,to)`). No `setStatus(...)` scattered around the code.

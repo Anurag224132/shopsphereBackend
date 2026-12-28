@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Version** | v1.1 — later-stage decisions added |
-| **Last updated** | 2026-12-26 |
-| **Current stage** | Phase 1 complete (V1–V4 schema migrations pushed on `feature/phase-1-database-schema`; indexes & seeds deferred) — ready for **Stage A, Phase 2 (Auth and Users)** |
+| **Last updated** | 2026-12-28 |
+| **Current stage** | Stage A — **Phase 2 (Auth and Users)** in progress on `feature/phase-2-auth-and-users` (all 15 entities/repos, `V1`–`V4` schema, `ApiResponse`/`ApiError`, and Brevo email adapter done) |
 | **Companion docs** | `START-HERE.md` (how to work) · `build-guide.md` (how to build) · `learning.md` (labs) · `load-testing.md` (traffic) · `memory.md` (state, decisions) |
 
 > **🆕 Later-Stage Decisions Banner (2026-12-23):** Tasks marked `🆕 [Later-stage decision — 2026-12-23]` were added from `ShopSphere_Updated_Documentation` (link-based email verification via Brevo + login gate, JWT access & hashed/rotated/revocable refresh sessions, and Cloudinary profile pictures). Inspect actual Flyway migrations and table/column names before writing SQL — do not assume V16–V18 are unused.
@@ -42,7 +42,7 @@ Update this table at the end of each stage.
 | Stage | Covers | Status | Finished on | Note |
 |---|---|---|---|---|
 | **Setup** | Phases 0–1 | ✅ core done | 2026-12-26 | Spring Boot `4.2.1`, PostgreSQL `18.6`, all 16 tables in `V1`–`V4` + entity defaults pushed (`b0c5657`); indexes/seeds deferred |
-| **A — Make it work (naive)** | Phases 2–7, Build parts | ⬜ | | |
+| **A — Make it work (naive)** | Phases 2–7, Build parts | 🟨 in progress | | Phase 2: 15 entities/repos + Brevo email adapter verified |
 | **Safety net** | Tests, 1M-row seed, dashboards | ⬜ | | |
 | **B — Make it correct** | Phase 10 + Break & fix in 4, 6, 7 | ⬜ | | |
 | **C — Make it fast** | Query labs, Phase 11 (Redis) | ⬜ | | ← *good stopping point* |
@@ -85,7 +85,7 @@ Update this table at the end of each stage.
 - [x] Copy all 10 docs into `/docs`; link `START-HERE.md` from the README
 - [ ] (Optional) add `CLAUDE.md` / `.cursorrules` from the template in `START-HERE.md` §5.1
 - [~] Generate the Spring Boot project (Web, Validation, Security, Data JPA, PostgreSQL, Flyway, Actuator, springdoc, Lombok) *(done: Web MVC, Validation, Security, Data JPA, PostgreSQL, `spring-boot-starter-flyway` + `flyway-database-postgresql`, `dotenv-java`, DevTools, Lombok on **Java 21 + Spring Boot `4.2.1` + Maven Wrapper `3.9.16`**; **pending:** Actuator, springdoc OpenAPI)*
-- [ ] Module package skeleton per `architecture.md` §5 *(currently only `com.anurag.shopsphere.ShopsphereApplication`)*
+- [x] Module package skeleton per `architecture.md` §5 *(layer-based layout adopted — `client/`, `config/`, `dto/`, `entity/`, `enums/`, `exceptions/`, `repository/`, `service/impl/`, `utils/`; `memory.md` D-049)*
 - [ ] `docker-compose.yml` with PostgreSQL *(using local PostgreSQL `18.6` for now)*
 - [~] `application.yml`: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10 (small on purpose), profiles `dev` / `staging` / `prod` / `test` *(done: `ddl-auto: validate`, `open-in-view: false`, Hikari pool = 10, `flyway.enabled: true`, `locations: classpath:db/migration`, `application-dev.yml`, `application-staging.yml`, `application-prod.yml` with default `dev`; **pending:** `test` profile)*
 - [x] Global exception handler + error format (`design.md` §10.1) *(hybrid: `ApiResponse<T>` for success + RFC 7807-style `ApiError`, `GlobalExceptionHandler`, `ErrorCode`, `BusinessException`, `TraceIdUtil`)*
@@ -122,16 +122,16 @@ Update this table at the end of each stage.
 > Goal: register → browse → cart → checkout → pay → view order. Ugly is fine. **Do not** add locking, idempotency, caching, async, rate limiting or reconciliation yet.
 
 ## Phase 2 — Authentication and Users  *(`build-guide` §2.2, §2.4)*
-- [ ] User entity, repository, service; role and status enums
-- [ ] 🆕 **[Later-stage decision — 2026-12-23]** Schema & User model update (inspect existing Flyway versions & table/column names first):
-  - [ ] Add `email_verified` (`BOOLEAN NOT NULL DEFAULT false`), `profile_picture_url` (nullable), `profile_picture_public_id` (nullable) to `users`
-  - [ ] Add `email_verification_tokens` entity, repository, migration (FK, NOT NULL, UNIQUE `token_hash`, lookup/cleanup indexes)
-  - [ ] Add `user_session` entity, repository, migration *(renamed from `refresh_tokens` 2026-12-24; FK, NOT NULL, UNIQUE `refresh_token_hash`, `device_info`, `ip_address`, `revoked_at`, optional `replaced_by`, indexes)*
-  - [ ] Confirm app starts with Hibernate schema validation (`ddl-auto: validate`) once Flyway owns schema
+- [~] User entity, repository, service; role and status enums *(`User`, `UserRepository`, `UserRole`, `UserStatus`, plus all 14 other entities & repositories done; `UserService` pending)*
+- [x] 🆕 **[Later-stage decision — 2026-12-23]** Schema & User model update (inspect existing Flyway versions & table/column names first):
+  - [x] Add `email_verified` (`BOOLEAN NOT NULL DEFAULT false`), `profile_picture_url` (nullable), `profile_picture_public_id` (nullable) to `users`
+  - [x] Add `email_verification_tokens` entity, repository, migration *(FK, NOT NULL, UNIQUE `token_hash` done; lookup/cleanup indexes deferred)*
+  - [x] Add `user_session` entity, repository, migration *(renamed from `refresh_tokens` 2026-12-24; FK, NOT NULL, UNIQUE `refresh_token_hash`, `device_info`, `ip_address`, `revoked_at`, optional `replaced_by` done; indexes deferred)*
+  - [x] Confirm app starts with Hibernate schema validation (`ddl-auto: validate`) once Flyway owns schema *(verified on PostgreSQL `18.6`, Hibernate `7.4.18.Final`)*
 - [ ] `POST /auth/register` — validation, unique email, BCrypt hash, **role hard-coded to CUSTOMER**, `email_verified = false`, generic non-enumerating response where appropriate 🆕 **[2026-12-23]**
 - [ ] 🆕 **[Later-stage decision — 2026-12-23] Link-based email verification (Brevo, NOT OTP):**
   - [ ] Cryptographically secure random token generation + hash before persistence + configurable expiry
-  - [ ] Integrate Brevo transactional email adapter (env credentials; never expose secrets; explicit delivery-failure handling)
+  - [x] Integrate Brevo transactional email adapter *(env credentials via `BrevoProperties`, timeouts, `EmailService`/`EmailServiceImpl` + `BrevoClient`, `EmailSendingException` → `502 EMAIL_DELIVERY_FAILED`; verified end-to-end against Brevo API)*
   - [ ] Send frontend verification URL; **`POST /api/v1/auth/verify-email`** validates expiry, one-time use, and ownership (`GET` link prefetch must **never** consume token)
   - [ ] `POST /api/v1/auth/resend-verification` with rate limiting and generic public response (supersede earlier active tokens)
   - [ ] Test that unverified users cannot log in and receive **no** JWTs (`EMAIL_NOT_VERIFIED`)

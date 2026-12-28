@@ -473,7 +473,7 @@ Validation errors include an `errors` array (`errors` is omitted on non-validati
   "errors": [{ "field": "email", "message": "Email must be valid" }]
 }
 ```
-- Status codes: 200/201/204 success · 400 validation · 401 unauthenticated · 403 forbidden · 404 not found (also for other users' resources) · 409 conflict (stock, invalid state, duplicate in progress) · 422 idempotency key reused with different body · 429 rate limited.
+- Status codes: 200/201/204 success · 400 validation · 401 unauthenticated · 403 forbidden · 404 not found (also for other users' resources) · 409 conflict (stock, invalid state, duplicate in progress) · 422 idempotency key reused with different body · 429 rate limited · 502 external provider failure (e.g., `EMAIL_DELIVERY_FAILED`).
 - IDs in paths are UUIDs. Never trust `userId`, `role`, `price`, `total` or `status` from a request body.
 
 ### 10.2 Specified endpoints ✅
