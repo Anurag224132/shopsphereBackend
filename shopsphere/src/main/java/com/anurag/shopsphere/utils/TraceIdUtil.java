@@ -11,6 +11,7 @@ public final class TraceIdUtil {
     private TraceIdUtil() {
     }
 
+
     public static String resolve() {
         String traceId = MDC.get(TRACE_ID_MDC_KEY);
         return (traceId != null && !traceId.isBlank()) ? traceId : UUID.randomUUID().toString();
